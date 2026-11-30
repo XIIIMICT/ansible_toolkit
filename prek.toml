@@ -1,0 +1,60 @@
+#:schema https://www.schemastore.org/prek.json
+
+orphan = true
+default_stages = ["pre-commit"]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "ansible-lint"
+name = "ansible-lint"
+entry = "uv run ansible-lint --fix"
+language = "system"
+pass_filenames = false
+require_serial = true
+
+[[repos.hooks]]
+id = "yamllint"
+name = "yamllint"
+entry = "uv run yamllint ."
+language = "system"
+pass_filenames = false
+
+[[repos.hooks]]
+id = "uv-lock"
+name = "uv lock"
+entry = "uv lock"
+language = "system"
+pass_filenames = false
+files = '^pyproject\.toml$'
+
+[[repos]]
+repo = "builtin"
+
+[[repos.hooks]]
+id = "check-added-large-files"
+
+[[repos.hooks]]
+id = "check-merge-conflict"
+
+[[repos.hooks]]
+id = "check-yaml"
+files = '.ya?ml$'
+
+[[repos.hooks]]
+id = "end-of-file-fixer"
+types = ["text"]
+
+[[repos.hooks]]
+id = "trailing-whitespace"
+types = ["text"]
+
+[[repos.hooks]]
+id = "mixed-line-ending"
+args = ["--fix=lf"]
+types = ["text"]
+
+[[repos.hooks]]
+id = "fix-byte-order-marker"
+types = ["text"]
