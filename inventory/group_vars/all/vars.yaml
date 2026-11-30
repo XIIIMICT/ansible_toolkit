@@ -19,7 +19,10 @@ user_setup_shell: "{{ user_shell }}"
 user_setup_groups: []
 user_setup_public_key_path: "{{ vds.identity_file ~ '.pub' }}"
 user_setup_password_hash: "{{ user_password_hash | default('') }}"
-user_setup_sudo_nopassword: "{{ user.passwordless_sudo | default(true) | bool }}"
+user_setup_sudo_nopassword: >-
+  {{ user.sudo_policies[inventory_hostname]
+     if (user.sudo_policies is defined and inventory_hostname in user.sudo_policies)
+     else false }}
 user_setup_generate_keypair: false
 user_setup_key_passphrase: ""
 
