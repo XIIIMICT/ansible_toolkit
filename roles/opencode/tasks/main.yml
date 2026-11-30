@@ -13,7 +13,7 @@
       ansible.builtin.set_fact:
         opencode_version: "v{{ opencode_tag }}"
       vars:
-        opencode_title_regex: '<title>v([0-9]+\.[0-9]+\.[0-9]+)</title>'
+        opencode_title_regex: "<title>v([0-9]+\\.[0-9]+\\.[0-9]+)</title>"
         opencode_tag: >-
           {{ (opencode_release_feed.content | regex_findall(opencode_title_regex)
               | default([], true) | first) | default('', true) }}

@@ -61,7 +61,7 @@
     - name: Ensure sudoers.d is included on Arch Linux
       ansible.builtin.lineinfile:
         path: /etc/sudoers
-        regexp: '^#?@?includedir\s+/etc/sudoers\.d'
+        regexp: "^#?@?includedir\\s+/etc/sudoers\\.d"
         line: "@includedir /etc/sudoers.d"
         validate: "visudo -cf %s"
       when: ansible_facts['os_family'] == 'Archlinux'
