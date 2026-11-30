@@ -6,13 +6,8 @@ user_shell: /bin/fish
 user_ssh_dir: "{{ user.ssh_dir }}"
 user_copy_keys: "{{ user.copy_keys }}"
 user_copy_authorized_keys: "{{ user.copy_authorized_keys }}"
-user_password_salt_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/.ansible"
-# Controller-side state is scoped per target and per user: two playbooks
-# must never inherit each other's password/sudo policy.
-user_password_state_scope: "{{ inventory_hostname }}"
-user_password_state_key: "{{ user_password_state_scope }}-{{ user_name }}"
-user_password_salt_file: "{{ user_password_salt_dir }}/{{ user_password_state_key }}-salt"
-user_password_marker_file: "{{ user_password_salt_dir }}/{{ user_password_state_key }}-password-enabled"
+# Sudo policy is explicit per host and comes from the vault, not from
+# controller-side files that can be lost or shared between machines.
 
 hostname: "{{ host.name }}"
 timezone_name: Europe/Moscow
@@ -24,7 +19,7 @@ user_setup_shell: "{{ user_shell }}"
 user_setup_groups: []
 user_setup_public_key_path: "{{ vds.identity_file ~ '.pub' }}"
 user_setup_password_hash: "{{ user_password_hash | default('') }}"
-user_setup_sudo_nopassword: "{{ not (user_password_was_set | default(false)) }}"
+user_setup_sudo_nopassword: "{{ user.passwordless_sudo | default(true) | bool }}"
 user_setup_generate_keypair: false
 user_setup_key_passphrase: ""
 

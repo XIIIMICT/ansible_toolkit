@@ -1,8 +1,6 @@
 ---
 # Bootstrap access: override with `-u root` until the user and key exist.
 ansible_user: "{{ user_name }}"
-# Keeps the controller-side password marker isolated from the WSL target.
-user_password_state_scope: vds_deb
 
 base_packages_list:
   - sudo
