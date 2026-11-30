@@ -46,3 +46,11 @@ jobs:
 
       - name: Run yamllint
         run: uv run yamllint .
+
+      - name: Create stub secrets for syntax check
+        run: cp inventory/group_vars/all/secrets.yaml.example inventory/group_vars/all/secrets.yaml
+
+      - name: Check playbook syntax
+        run: |
+          uv run ansible-playbook --syntax-check playbooks/vds_deb.yaml
+          uv run ansible-playbook --syntax-check playbooks/wsl_arch.yaml
