@@ -801,6 +801,17 @@ user:
 
 Проверено: для `localhost` и `scorpion_hostvds` политика читается из словаря; для несуществующего хоста assert падает с явным сообщением; строковое значение тоже отвергается.
 
+## Замена pre-commit на prek
+
+Ориентир — репозиторий `github.com/XIIIMICT/excel_loader`: там используется нативный `prek.toml` с `orphan = true`, local-хуками через `uv run ...` и builtin-хуками, а сам `prek` установлен как uv tool и не лежит в dev-зависимостях.
+
+- `.pre-commit-config.yaml` удалён, добавлен `prek.toml` (schema, `default_stages = ["pre-commit"]`).
+- Local-хуки: `uv run ansible-lint --fix`, `uv run yamllint .`, `uv lock` (только при изменении `pyproject.toml`).
+- Builtin-хуки: `check-added-large-files`, `check-merge-conflict`, `check-yaml`, `end-of-file-fixer`, `trailing-whitespace`, `mixed-line-ending --fix=lf`, `fix-byte-order-marker`. Последний интересен ещё и тем, что нормализует CRLF в `fish_prompt.fish`/`fish_right_prompt.fish`.
+- `pre-commit` убран из `pyproject.toml`; `prek` установлен через `uv tool install prek` (0.5.12). README и `AGENTS.md` обновлены.
+
+Проверено: `prek validate-config`, `prek run --dry-run --all-files`, а также реальный прогон `yamllint`, `check-yaml`, `check-merge-conflict` и `ansible-lint`. Последний привёл кавычки в двух YAML-файлах к двойным (`\\.` внутри строки) — семантика регулярок не изменилась.
+
 ## Перезапуск sshd после правок
 
 Проверено в `--check --diff`: три задачи `lineinfile` в `roles/sshd` корректно посылают `notify: Restart SSH`, handler из `roles/sshd/handlers/main.yml` выполняется **один раз** (Ansible дедуплицирует notify), имя совпадает, `sshd_service_name: ssh` разрешается. Задача `Ensure sshd is running and enabled` — не перезапуск, она только гарантирует запущенный/включённый сервис; реальный restart делает handler.

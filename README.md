@@ -116,11 +116,17 @@ read from the `releases.atom` feed on the controller, the tarball is verified ag
 uv sync
 ```
 
-2. Install the pre-commit hook for linting Ansible and YAML files:
+2. Install [prek](https://prek.j178.dev/) (a Rust pre-commit runner) as a uv tool and
+   register the git hook. Hooks in `prek.toml` call `uv run ansible-lint`, `uv run
+   yamllint` and `uv lock`, plus builtin whitespace/YAML checks:
 
 ```shell
-uv run pre-commit install
+uv tool install prek
+prek install
 ```
+
+   Run all hooks manually with `prek run --all-files`; update hook revisions with
+   `prek update`.
 
 3. To check formatting and syntax:
 
