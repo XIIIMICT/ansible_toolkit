@@ -786,6 +786,21 @@ vds:
 
 **CI paths-ignore (P2).** Убраны исключения `pyproject.toml`, `uv.lock`, `*.example` — изменения версий и шаблона inventory должны вызывать CI. Оставлены только `README.md` и `LICENSE`.
 
+## Пятое ревью: область действия sudo-политики
+
+Замечание верное: `secrets.yaml` лежит в `group_vars/all`, поэтому одиночное `user.passwordless_sudo` применялось ко всем хостам, хотя в README называлось per-host настройкой. Заменено на словарь `user.sudo_policies` с ключами `inventory_hostname`:
+
+```yaml
+user:
+  sudo_policies:
+    localhost: true
+    scorpion_hostvds: true
+```
+
+`user_setup_sudo_nopassword` берёт значение по текущему хосту, а в `pre_tasks` добавлен `assert`: ключ должен существовать и быть булевым. Значения по умолчанию больше нет — отсутствие настройки означает остановку плейбука, а не неявный NOPASSWD. Локальный зашифрованный `secrets.yaml` приведён к новой структуре.
+
+Проверено: для `localhost` и `scorpion_hostvds` политика читается из словаря; для несуществующего хоста assert падает с явным сообщением; строковое значение тоже отвергается.
+
 ## Перезапуск sshd после правок
 
 Проверено в `--check --diff`: три задачи `lineinfile` в `roles/sshd` корректно посылают `notify: Restart SSH`, handler из `roles/sshd/handlers/main.yml` выполняется **один раз** (Ansible дедуплицирует notify), имя совпадает, `sshd_service_name: ssh` разрешается. Задача `Ensure sshd is running and enabled` — не перезапуск, она только гарантирует запущенный/включённый сервис; реальный restart делает handler.

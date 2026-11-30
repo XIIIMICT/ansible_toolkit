@@ -43,7 +43,7 @@ vds:
 
 - `playbooks/tasks/ask_user_password.yaml` is included from `pre_tasks` of both playbooks. It prompts **only when the user does not exist yet**. Empty input leaves the account password-locked; a non-empty password is hashed with `password_hash('sha512', salt)` using a one-time salt. Sudo policy is independent (see below).
 - Use `getent ... fail_key: false`, not `failed_when: false`: the latter clears the `failed` flag that the prompt condition relied on. With `fail_key: false` a missing user is returned as `getent_passwd[user] = None`, so the condition must treat `None` as absent, not just test key membership.
-- Sudo policy is explicit per host as `user.passwordless_sudo` in the vaulted secrets, not derived from controller-side files. A lost `~/.ansible/` or a re-created account cannot silently change sudo behaviour. The password prompt only hashes a new password when the user is absent; it never decides the sudo policy.
+- Sudo policy is `user.sudo_policies[inventory_hostname]` in the vaulted secrets — a dict keyed by inventory host, not a single `group_vars/all` value. An assert fails fast when the key is missing or not boolean; there is no implicit NOPASSWD default. The password prompt only hashes a new password when the user is absent; it never decides the sudo policy.
 - Debian/Ubuntu: sudo via a per-user drop-in from `community.general.sudoers`.
 - Arch: user joins `wheel`, `/etc/sudoers` gets `@includedir /etc/sudoers.d`, and a `10-wheel` drop-in is managed. Do not use the Debian branch on Arch.
 - `docker` group is granted only on VDS (`user_setup_groups: [docker]`). **Role order is load-bearing**: `geerlingguy.docker` must come before `user_setup`, otherwise the group does not exist and user creation fails.

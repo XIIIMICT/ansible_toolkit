@@ -49,7 +49,7 @@ uv run ansible-galaxy install -r requirements.yaml
    user- and host-specific values:
 
    - `user.name` — the user to create (also used for `ansible_user`, home and hostname-independent paths);
-   - `user.passwordless_sudo` — explicit sudo policy for this host (`true` = NOPASSWD); independent of the password prompt;
+   - `user.sudo_policies` — boolean per `inventory_hostname` (`true` = NOPASSWD); every host needs an explicit entry, there is no default;
    - `user.ssh_dir` — directory on the controller with the keys;
    - `user.copy_keys` — key files to copy, relative to `user.ssh_dir`;
    - `user.copy_authorized_keys` — `authorized_keys` files to copy, also relative to `user.ssh_dir`;
