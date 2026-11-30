@@ -65,7 +65,7 @@ vds:
 - `chaotic_aur` belongs to the WSL playbook only; it is guarded by `pkg_mgr == pacman` and must not be added back to VDS.
 - Fail2Ban on VDS uses `backend = systemd` with `journalmatch` for `ssh` (Ubuntu may have no `/var/log/auth.log`) and `allowipv6: true`. On Arch the default logpath path remains unless overridden.
 - `ufw` rules pass `delete: item.delete | default(false)`; removing a rule from the list alone leaves it active in ufw.
-- `opencode` installs the **latest** release on both OSes. The version is read from `releases.atom` (first `<title>vX.Y.Z</title>`), not from `releases/latest` (which points at the older v1 line). The tarball is verified against `SHA256SUMS` and unpacked to `~/.opencode/bin`.
+- `opencode` installs the **latest** release on both OSes. The version is read from `releases.atom` (first `<title>vX.Y.Z</title>`), not from `releases/latest` (which points at the older v1 line). An assert rejects an unparseable feed immediately. The tarball is verified against `SHA256SUMS` and unpacked to `~/.opencode/bin`.
 - The VDS playbook changes hostname, timezone, sshd policy and firewall. Never run it against a machine you care about without console/IPMI access, and load the private key into `ssh-agent` on the controller first.
 
 ## Verification before declaring done

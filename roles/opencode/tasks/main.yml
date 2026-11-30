@@ -11,9 +11,19 @@
 
     - name: Set opencode version from the newest release
       ansible.builtin.set_fact:
-        opencode_version: "v{{ (opencode_release_feed.content | regex_search(opencode_title_regex, '\\1') | first) }}"
+        opencode_version: "v{{ opencode_tag }}"
       vars:
         opencode_title_regex: '<title>v([0-9]+\.[0-9]+\.[0-9]+)</title>'
+        opencode_tag: >-
+          {{ (opencode_release_feed.content | regex_findall(opencode_title_regex)
+              | default([], true) | first) | default('', true) }}
+
+    - name: Verify that a version was extracted from the release feed
+      ansible.builtin.assert:
+        that: opencode_version is match('^v[0-9]+\\.[0-9]+\\.[0-9]+$')
+        fail_msg: >-
+          Could not extract an opencode version from releases.atom.
+          The feed format may have changed; got '{{ opencode_version }}'.
 
     - name: Ensure opencode user and home are set
       ansible.builtin.assert:

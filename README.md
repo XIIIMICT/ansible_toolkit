@@ -86,8 +86,9 @@ target user's `~/.ssh/` with basename preserved (`0600` for keys, `0644` for `*.
 The controller's public key from `vds.identity_file.pub` is (re)authorized after the
 copy so Ansible can keep connecting.
 
-`opencode` is installed from the newest GitHub release on both systems (resolved via
-`git ls-remote`, verified with `SHA256SUMS`) into `~/.opencode/bin`.
+`opencode` is installed from the newest GitHub release on both systems: the version is
+read from the `releases.atom` feed on the controller, the tarball is verified against
+`SHA256SUMS`, and the binary is unpacked into `~/.opencode/bin`.
 
 ## Development
 

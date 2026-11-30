@@ -754,6 +754,14 @@ vds:
 
 **P2 — нефиксированные версии коллекций.** Диапазоны заменены на точные версии: `ansible.posix 2.2.2`, `community.crypto 3.6.0`, `community.general 12.6.7`. `uv run ansible-galaxy install -r requirements.yaml --force` установил именно их. Полная воспроизводимость Python-часть даёт `uv.lock`, Galaxy-часть — теперь точные пины.
 
+## Третье ревью: P2 (тесты) и P3 (документация opencode)
+
+**P2 — Molecule/повторные прогоны: отложено по решению пользователя.** CI по-прежнему проверяет только `ansible-lint`, `yamllint` и `--syntax-check`. Известные ограничения check mode зафиксированы в `AGENTS.md`: `authorized_key` не работает до создания пользователя, `geerlingguy.docker` требует `python3-debian`. Полноценная проверка идемпотентности (`changed=0` на втором запуске) требует изолированных VM, особенно для Arch/WSL, systemd и ufw; в обычном Ubuntu-контейнере её делать бессмысленно.
+
+**P3 — документация opencode.** В `README.md` осталось устаревшее утверждение про `git ls-remote`, хотя роль уже давно читает `releases.atom` через `ansible.builtin.uri`. README приведён к фактической реализации; `AGENTS.md` уже был корректным.
+
+Добавлена проверка результата извлечения версии: версия берётся через `regex_findall`, если формат ленты изменится, `set_fact` даст `v`, и отдельный `assert` сразу упадёт с понятным сообщением вместо непонятной ошибки в `get_url`. Проверено на двух входах: валидная лента даёт `v2.4.2` и проходит assert; лента без `<title>vX.Y.Z</title>` даёт `v` и assert корректно падает.
+
 ## Перезапуск sshd после правок
 
 Проверено в `--check --diff`: три задачи `lineinfile` в `roles/sshd` корректно посылают `notify: Restart SSH`, handler из `roles/sshd/handlers/main.yml` выполняется **один раз** (Ansible дедуплицирует notify), имя совпадает, `sshd_service_name: ssh` разрешается. Задача `Ensure sshd is running and enabled` — не перезапуск, она только гарантирует запущенный/включённый сервис; реальный restart делает handler.
