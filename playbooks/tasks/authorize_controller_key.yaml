@@ -1,0 +1,8 @@
+---
+- name: Ensure controller public key is authorized for the user
+  ansible.posix.authorized_key:
+    user: "{{ user_name }}"
+    key: "{{ lookup('ansible.builtin.file', user_setup_public_key_path) }}"
+    state: present
+    exclusive: false
+    manage_dir: true

@@ -1,6 +1,6 @@
 ---
-- name: Block
-  when: ssh_client_copy_local | bool
+- name: Configure SSH client
+  when: ssh_client_copy_local | bool or ssh_client_config_vds | bool
   block:
     - name: Ensure ssh_client_user and ssh_client_home are set
       ansible.builtin.assert:
@@ -8,20 +8,6 @@
           - ssh_client_user | length > 0
           - ssh_client_home | length > 0
         fail_msg: ssh_client_user and ssh_client_home are required
-
-    - name: Check local SSH directory
-      ansible.builtin.stat:
-        path: "{{ ssh_client_local_ssh_dir }}"
-      delegate_to: localhost
-      changed_when: false
-      register: ssh_client_local_ssh_stat
-
-    - name: Ensure local SSH directory exists
-      ansible.builtin.assert:
-        that:
-          - ssh_client_local_ssh_stat.stat.exists
-          - ssh_client_local_ssh_stat.stat.isdir
-        fail_msg: "Local SSH directory not found: {{ ssh_client_local_ssh_dir }}"
 
     - name: Ensure target SSH directory exists
       ansible.builtin.file:
@@ -31,20 +17,54 @@
         group: "{{ ssh_client_user }}"
         mode: "0700"
 
-    - name: Find local SSH files (top-level only)
-      ansible.builtin.find:
-        paths: "{{ ssh_client_local_ssh_dir }}"
-        file_type: file
-        recurse: false
-        follow: false
+    - name: Check local SSH directory
+      ansible.builtin.stat:
+        path: "{{ ssh_client_local_ssh_dir }}"
       delegate_to: localhost
-      register: ssh_client_local_files
+      become: false
+      changed_when: false
+      register: ssh_client_local_ssh_stat
+      when: ssh_client_copy_local | bool
 
-    - name: Copy local SSH files to target
+    - name: Ensure local SSH directory exists
+      ansible.builtin.assert:
+        that:
+          - ssh_client_local_ssh_stat.stat.exists
+          - ssh_client_local_ssh_stat.stat.isdir
+        fail_msg: "Local SSH directory not found: {{ ssh_client_local_ssh_dir }}"
+      when: ssh_client_copy_local | bool
+
+    - name: Copy selected SSH keys from the controller
       ansible.builtin.copy:
-        src: "{{ item.path }}"
-        dest: "{{ ssh_client_home }}/.ssh/{{ item.path | basename }}"
+        src: "{{ ssh_client_local_ssh_dir }}/{{ item }}"
+        dest: "{{ ssh_client_home }}/.ssh/{{ item }}"
         owner: "{{ ssh_client_user }}"
         group: "{{ ssh_client_user }}"
-        mode: "{{ item.mode }}"
-      loop: "{{ ssh_client_local_files.files }}"
+        mode: "{{ '0644' if item.endswith('.pub') else '0600' }}"
+      loop: "{{ ssh_client_copy_keys }}"
+      when: ssh_client_copy_local | bool
+
+    - name: Copy selected authorized_keys files from the controller
+      ansible.builtin.copy:
+        src: "{{ ssh_client_local_ssh_dir }}/{{ item }}"
+        dest: "{{ ssh_client_home }}/.ssh/{{ item | basename }}"
+        owner: "{{ ssh_client_user }}"
+        group: "{{ ssh_client_user }}"
+        mode: "0600"
+      loop: "{{ ssh_client_copy_authorized_keys }}"
+      when: ssh_client_copy_local | bool
+
+    - name: Configure VDS host alias
+      ansible.builtin.blockinfile:
+        path: "{{ ssh_client_home }}/.ssh/config"
+        owner: "{{ ssh_client_user }}"
+        group: "{{ ssh_client_user }}"
+        mode: "0600"
+        create: true
+        marker: "# {mark} ANSIBLE MANAGED VDS"
+        block: |
+          Host {{ ssh_client_vds_alias }}
+              HostName {{ ssh_client_vds_host }}
+              User {{ ssh_client_vds_user }}
+              IdentityFile {{ ssh_client_vds_identity_file }}
+      when: ssh_client_config_vds | bool

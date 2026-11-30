@@ -1,0 +1,38 @@
+---
+argument_specs:
+  main:
+    short_description: Copy local SSH keys and configure a VDS host alias
+    options:
+      ssh_client_user:
+        description: Owner of the target ~/.ssh directory.
+        type: str
+        required: true
+      ssh_client_home:
+        description: Home directory of the target user.
+        type: str
+        required: true
+      ssh_client_copy_local:
+        description: Copy files from the controller ~/.ssh directory.
+        type: bool
+        default: false
+      ssh_client_local_ssh_dir:
+        description: Source SSH directory on the controller.
+        type: str
+      ssh_client_copy_keys:
+        description: SSH key files to copy, relative to ssh_client_local_ssh_dir.
+        type: list
+        elements: str
+        default: []
+      ssh_client_copy_authorized_keys:
+        description: authorized_keys files to copy, relative to ssh_client_local_ssh_dir.
+        type: list
+        elements: str
+        default: []
+      ssh_client_config_vds:
+        description: Create a Host alias for the VDS in ~/.ssh/config.
+        type: bool
+        default: false
+      ssh_client_vds_alias:
+        description: Alias used in ~/.ssh/config.
+        type: str
+        default: vds

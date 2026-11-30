@@ -2,4 +2,8 @@
 ssh_client_user: ""
 ssh_client_home: ""
 ssh_client_copy_local: false
-ssh_client_local_ssh_dir: "{{ lookup('env', 'HOME') + '/.ssh' }}"
+ssh_client_local_ssh_dir: "{{ lookup('ansible.builtin.env', 'HOME') + '/.ssh' }}"
+ssh_client_copy_keys: []
+ssh_client_copy_authorized_keys: []
+ssh_client_config_vds: false
+ssh_client_vds_alias: vds
