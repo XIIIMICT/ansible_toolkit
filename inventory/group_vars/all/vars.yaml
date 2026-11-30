@@ -1,28 +1,45 @@
 ---
-ansible_user: "{{ scorpion_user.name }}"
+# Everything user- and host-specific comes from secrets.yaml.
+user_name: "{{ user.name }}"
+user_home: "/home/{{ user_name }}"
+user_shell: /bin/fish
+user_ssh_dir: "{{ user.ssh_dir }}"
+user_copy_keys: "{{ user.copy_keys }}"
+user_copy_authorized_keys: "{{ user.copy_authorized_keys }}"
+user_password_salt_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/.ansible"
+user_password_salt_file: "{{ user_password_salt_dir }}/user-password-salt"
+user_password_marker_file: "{{ user_password_salt_dir }}/user-password-enabled"
 
+hostname: "{{ host.name }}"
 timezone_name: Europe/Moscow
-scorpion_user:
-  name: scorpion
-  home: /home/scorpion
-  shell: /bin/fish
-  groups: []
 base_packages_upgrade: true
 
-user_setup_name: "{{ scorpion_user.name }}"
-user_setup_home: "{{ scorpion_user.home }}"
-user_setup_shell: "{{ scorpion_user.shell }}"
-user_setup_groups: "{{ scorpion_user.groups }}"
+user_setup_name: "{{ user_name }}"
+user_setup_home: "{{ user_home }}"
+user_setup_shell: "{{ user_shell }}"
+user_setup_groups: []
+user_setup_public_key_path: "{{ vds.identity_file ~ '.pub' }}"
+user_setup_password_hash: "{{ user_password_hash | default('') }}"
+user_setup_sudo_nopassword: "{{ not (user_password_was_set | default(false)) }}"
+user_setup_generate_keypair: false
+user_setup_key_passphrase: ""
 
-shell_fish_user: "{{ scorpion_user.name }}"
-shell_fish_home: "{{ scorpion_user.home }}"
+shell_fish_user: "{{ user_name }}"
+shell_fish_home: "{{ user_home }}"
 
-pay_respects_user: "{{ scorpion_user.name }}"
-pay_respects_home: "{{ scorpion_user.home }}"
-pay_respects_shell: "{{ scorpion_user.shell }}"
+pay_respects_user: "{{ user_name }}"
+pay_respects_home: "{{ user_home }}"
+pay_respects_shell: "{{ user_shell }}"
 
-ssh_client_user: "{{ scorpion_user.name }}"
-ssh_client_home: "{{ scorpion_user.home }}"
+ssh_client_user: "{{ user_name }}"
+ssh_client_home: "{{ user_home }}"
+ssh_client_local_ssh_dir: "{{ user_ssh_dir }}"
+ssh_client_copy_keys: "{{ user_copy_keys }}"
+ssh_client_copy_authorized_keys: "{{ user_copy_authorized_keys }}"
 ssh_client_vds_host: "{{ vds.host }}"
-ssh_client_vds_user: "{{ scorpion_user.name }}"
+ssh_client_vds_user: "{{ user_name }}"
 ssh_client_vds_identity_file: "{{ vds.identity_file }}"
+
+opencode_user: "{{ user_name }}"
+opencode_home: "{{ user_home }}"
+opencode_shell: "{{ user_shell }}"

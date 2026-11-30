@@ -16,3 +16,4 @@ base_packages_list:
 
 user_setup_groups: []
 ssh_client_copy_local: true
+ssh_client_config_vds: true

@@ -1,5 +1,6 @@
 ---
-hostname: scorpion-hostvds
+# Bootstrap access: override with `-u root` until the user and key exist.
+ansible_user: "{{ user_name }}"
 
 base_packages_list:
   - sudo
@@ -14,21 +15,28 @@ base_packages_list:
   - fish
   - zstd
   - keychain
-  - ufw
-  - fail2ban
+
+# Docker role runs before user_setup, so the docker group already exists.
+user_setup_groups:
+  - docker
+ssh_client_copy_local: true
+ssh_client_config_vds: false
 
 sshd_disable_password_auth: true
+sshd_disable_kbd_interactive_auth: true
 sshd_disable_include_conf: true
 sshd_service_name: ssh
 
 fail2ban_sshd_service_name: ssh
 fail2ban_banaction_ufw: true
+fail2ban_backend: systemd
+fail2ban_allowipv6: true
 
 ufw_default_incoming: deny
 ufw_default_outgoing: allow
 ufw_logging: low
 ufw_rules:
-  - { rule: limit, name: "OpenSSH" } # delete: true to delete rule
+  - { rule: limit, name: "OpenSSH" }
   - { rule: allow, port: "80", proto: tcp }
   - { rule: allow, port: "443", proto: tcp }
 
