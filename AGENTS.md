@@ -18,6 +18,7 @@ The user's standard is: after a run there must be **no manual fix-ups**. If some
 - Never commit `secrets.yaml`. The example uses a documentation-only IP; keep it that way.
 - Every local role with configurable variables has `meta/argument_specs.yml` (`chaotic_aur` has none: all its vars are task-local). Changing a role variable means updating its spec in the same change.
 - Use FQCNs everywhere. Keep `ansible-lint` at zero failures and zero warnings.
+- Galaxy roles and collections are pinned to exact versions in `requirements.yaml` (no ranges) — `uv.lock` covers Python only. Bump them deliberately.
 
 ## Secrets contract
 
@@ -42,7 +43,7 @@ vds:
 
 - `playbooks/tasks/ask_user_password.yaml` is included from `pre_tasks` of both playbooks. It prompts **only when the user does not exist yet**. Empty input means passwordless sudo; a non-empty password is hashed with `password_hash('sha512', salt)` using a stable salt in `~/.ansible/`.
 - Use `getent ... fail_key: false`, not `failed_when: false`: the latter clears the `failed` flag that the prompt condition relied on. With `fail_key: false` a missing user is returned as `getent_passwd[user] = None`, so the condition must treat `None` as absent, not just test key membership.
-- The presence of `~/.ansible/user-password-enabled` remembers "a password was set", so later runs do not silently flip sudo back to NOPASSWD. Do not remove that persistence.
+- The marker under `~/.ansible/` remembers "a password was set", so later runs do not silently flip sudo back to NOPASSWD. Its filename is scoped by `user_password_state_scope` (set per target) and `user_name` — never make it global, or a VDS password would break WSL sudo. Do not remove that persistence.
 - Debian/Ubuntu: sudo via a per-user drop-in from `community.general.sudoers`.
 - Arch: user joins `wheel`, `/etc/sudoers` gets `@includedir /etc/sudoers.d`, and a `10-wheel` drop-in is managed. Do not use the Debian branch on Arch.
 - `docker` group is granted only on VDS (`user_setup_groups: [docker]`). **Role order is load-bearing**: `geerlingguy.docker` must come before `user_setup`, otherwise the group does not exist and user creation fails.

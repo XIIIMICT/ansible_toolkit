@@ -743,6 +743,17 @@ vds:
 
 Тестовые каталоги и хэши за пределами репозитория удалены.
 
+## Исправления по второму ревью (P1/P2)
+
+**P1 — общий маркер пароля для разных машин.** Подтверждено: маркер и salt жили на контроллере под одним именем, поэтому пароль, заданный на VDS, делал `sudo_nopassword=false` и для WSL. Теперь ключ состояния строится как `{{ user_password_state_scope }}-{{ user_name }}`, а `user_password_state_scope` задан явно в `group_vars/vds_deb.yaml` (`vds_deb`) и `group_vars/wsl_arch.yaml` (`wsl_arch`).
+
+Проверена целевая последовательность в pty:
+
+1. VDS, пользователя нет, введён пароль → `key=vds_deb-scorpion`, `was_set=True`, `sudo_nopassword=False`, маркер создан.
+2. WSL, пользователя нет, пустой пароль → `key=wsl_arch-scorpion`, `was_set=False`, `sudo_nopassword=True`, маркер **не** создан; маркер VDS остался на месте.
+
+**P2 — нефиксированные версии коллекций.** Диапазоны заменены на точные версии: `ansible.posix 2.2.2`, `community.crypto 3.6.0`, `community.general 12.6.7`. `uv run ansible-galaxy install -r requirements.yaml --force` установил именно их. Полная воспроизводимость Python-часть даёт `uv.lock`, Galaxy-часть — теперь точные пины.
+
 ## Перезапуск sshd после правок
 
 Проверено в `--check --diff`: три задачи `lineinfile` в `roles/sshd` корректно посылают `notify: Restart SSH`, handler из `roles/sshd/handlers/main.yml` выполняется **один раз** (Ansible дедуплицирует notify), имя совпадает, `sshd_service_name: ssh` разрешается. Задача `Ensure sshd is running and enabled` — не перезапуск, она только гарантирует запущенный/включённый сервис; реальный restart делает handler.
