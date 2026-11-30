@@ -1,23 +1,89 @@
 ---
-- name: Ensure username and user home dir are set
-  ansible.builtin.assert:
-    that:
-      - user_setup_name | length > 0
-      - user_setup_home | length > 0
-    fail_msg: user_setup_name and user_setup_home are required
+- name: Configure non-root user
+  vars:
+    user_setup_locked_password: "!"
+  block:
+    - name: Ensure username and user home dir are set
+      ansible.builtin.assert:
+        that:
+          - user_setup_name | length > 0
+          - user_setup_home | length > 0
+        fail_msg: user_setup_name and user_setup_home are required
 
-- name: Create user
-  ansible.builtin.user:
-    name: "{{ user_setup_name }}"
-    shell: "{{ user_setup_shell }}"
-    groups: "{{ user_setup_groups }}"
-    home: "{{ user_setup_home }}"
-    append: true
-    create_home: true
+    - name: Create user
+      ansible.builtin.user:
+        name: "{{ user_setup_name }}"
+        shell: "{{ user_setup_shell }}"
+        groups: "{{ user_setup_groups }}"
+        home: "{{ user_setup_home }}"
+        append: true
+        create_home: true
+        state: present
+        update_password: on_create
+        password: >-
+          {{ user_setup_password_hash if user_setup_password_hash | length > 0
+             else user_setup_locked_password }}
 
-- name: Add user to sudoers
-  community.general.sudoers:
-    name: "{{ user_setup_name }}"
-    user: "{{ user_setup_name }}"
-    commands: ALL
-    nopassword: false
+    - name: Authorize controller public key
+      ansible.posix.authorized_key:
+        user: "{{ user_setup_name }}"
+        key: "{{ lookup('ansible.builtin.file', user_setup_public_key_path) }}"
+        state: present
+        exclusive: false
+        manage_dir: true
+      when: user_setup_public_key_path | length > 0
+
+    - name: Generate ed25519 keypair with passphrase for user
+      community.crypto.openssh_keypair:
+        path: "{{ user_setup_home }}/.ssh/id_ed25519"
+        type: ed25519
+        owner: "{{ user_setup_name }}"
+        group: "{{ user_setup_name }}"
+        mode: "0600"
+        backend: cryptography
+        passphrase: "{{ user_setup_key_passphrase }}"
+        regenerate: never
+        comment: "{{ user_setup_name }}@{{ inventory_hostname }}"
+      when:
+        - user_setup_generate_keypair | bool
+        - user_setup_key_passphrase | length > 0
+      no_log: true
+
+    - name: Grant sudo via a per-user drop-in on Debian/Ubuntu
+      community.general.sudoers:
+        name: "{{ user_setup_name }}"
+        user: "{{ user_setup_name }}"
+        commands: ALL
+        nopassword: "{{ user_setup_sudo_nopassword | bool }}"
+        state: present
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Ensure sudoers.d is included on Arch Linux
+      ansible.builtin.lineinfile:
+        path: /etc/sudoers
+        regexp: '^#?@?includedir\s+/etc/sudoers\.d'
+        line: "@includedir /etc/sudoers.d"
+        validate: "visudo -cf %s"
+      when: ansible_facts['os_family'] == 'Archlinux'
+
+    - name: Ensure wheel group exists on Arch Linux
+      ansible.builtin.group:
+        name: "{{ user_setup_wheel_group }}"
+        state: present
+      when: ansible_facts['os_family'] == 'Archlinux'
+
+    - name: Add user to wheel on Arch Linux
+      ansible.builtin.user:
+        name: "{{ user_setup_name }}"
+        groups: "{{ user_setup_wheel_group }}"
+        append: true
+      when: ansible_facts['os_family'] == 'Archlinux'
+
+    - name: Grant sudo via a wheel drop-in on Arch Linux
+      community.general.sudoers:
+        name: 10-wheel
+        group: "{{ user_setup_wheel_group }}"
+        commands: ALL
+        nopassword: "{{ user_setup_sudo_nopassword | bool }}"
+        state: present
+      when: ansible_facts['os_family'] == 'Archlinux'

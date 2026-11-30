@@ -1,0 +1,46 @@
+---
+argument_specs:
+  main:
+    short_description: Create a non-root user and configure SSH access
+    options:
+      user_setup_name:
+        description: User name to create.
+        type: str
+        required: true
+      user_setup_home:
+        description: Home directory of the user.
+        type: str
+        required: true
+      user_setup_shell:
+        description: Login shell of the user.
+        type: str
+        default: /bin/bash
+      user_setup_groups:
+        description: Supplementary groups of the user.
+        type: list
+        elements: str
+        default: []
+      user_setup_public_key_path:
+        description: Path to the controller public key to authorize.
+        type: str
+        default: ""
+      user_setup_password_hash:
+        description: Pre-hashed password, empty means locked.
+        type: str
+        default: ""
+      user_setup_sudo_nopassword:
+        description: Allow passwordless sudo for the user.
+        type: bool
+        default: true
+      user_setup_wheel_group:
+        description: Group used to grant sudo on Arch Linux.
+        type: str
+        default: wheel
+      user_setup_generate_keypair:
+        description: Generate a keypair for the user on the target.
+        type: bool
+        default: false
+      user_setup_key_passphrase:
+        description: Passphrase for the generated keypair.
+        type: str
+        default: ""
