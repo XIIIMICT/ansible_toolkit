@@ -13,6 +13,9 @@
           VDS playbook supports only Debian/Ubuntu. Detected
           {{ ansible_facts['distribution'] }} (os_family={{ ansible_facts['os_family'] }}).
 
+    - name: Ask for the new user's password
+      ansible.builtin.include_tasks: tasks/ask_user_password.yaml
+
     - name: Set a hostname
       ansible.builtin.hostname:
         name: "{{ hostname }}"
@@ -23,11 +26,20 @@
 
   roles:
     - base_packages
-    - user_setup
     - geerlingguy.docker
+    - user_setup
+    - ssh_client
     - shell_fish
     - sshd
     - ufw
     - fail2ban
-    - chaotic_aur
     - pay_respects
+    - opencode
+
+  tasks:
+    - name: Apply sshd configuration changes before continuing
+      ansible.builtin.meta: flush_handlers
+
+  post_tasks:
+    - name: Ensure controller key survives the authorized_keys copy
+      ansible.builtin.include_tasks: tasks/authorize_controller_key.yaml

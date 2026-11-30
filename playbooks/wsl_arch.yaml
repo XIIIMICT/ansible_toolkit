@@ -12,13 +12,30 @@
           WSL playbook supports only Arch Linux. Detected
           {{ ansible_facts['distribution'] }} (os_family={{ ansible_facts['os_family'] }}).
 
+    - name: Ask for the new user's password
+      ansible.builtin.include_tasks: tasks/ask_user_password.yaml
+
     - name: Generate locale
       community.general.locale_gen:
         name: [en_US.UTF-8]
 
+    - name: Set default system locale
+      ansible.builtin.copy:
+        dest: /etc/locale.conf
+        content: "LANG=en_US.UTF-8\n"
+        owner: root
+        group: root
+        mode: "0644"
+
   roles:
     - base_packages
     - user_setup
-    - shell_fish
     - ssh_client
+    - shell_fish
     - chaotic_aur
+    - pay_respects
+    - opencode
+
+  post_tasks:
+    - name: Ensure controller key survives the authorized_keys copy
+      ansible.builtin.include_tasks: tasks/authorize_controller_key.yaml
