@@ -1,0 +1,75 @@
+---
+- name: Install opencode CLI
+  block:
+    - name: Fetch the opencode releases feed on the controller
+      ansible.builtin.uri:
+        url: https://github.com/anomalyco/opencode/releases.atom
+        return_content: true
+      delegate_to: localhost
+      become: false
+      register: opencode_release_feed
+
+    - name: Set opencode version from the newest release
+      ansible.builtin.set_fact:
+        opencode_version: "v{{ (opencode_release_feed.content | regex_search(opencode_title_regex, '\\1') | first) }}"
+      vars:
+        opencode_title_regex: '<title>v([0-9]+\.[0-9]+\.[0-9]+)</title>'
+
+    - name: Ensure opencode user and home are set
+      ansible.builtin.assert:
+        that:
+          - opencode_user | length > 0
+          - opencode_home | length > 0
+        fail_msg: opencode_user and opencode_home are required
+
+    - name: Ensure opencode bin directory exists
+      ansible.builtin.file:
+        path: "{{ opencode_install_dir }}"
+        state: directory
+        owner: "{{ opencode_user }}"
+        group: "{{ opencode_user }}"
+        mode: "0755"
+
+    - name: Download the latest opencode release
+      ansible.builtin.get_url:
+        url: "{{ opencode_asset }}"
+        dest: "/tmp/{{ opencode_asset_name }}"
+        checksum: "sha256:{{ opencode_release_base_url }}/SHA256SUMS"
+        mode: "0644"
+
+    - name: Extract opencode binary
+      ansible.builtin.unarchive:
+        src: "/tmp/{{ opencode_asset_name }}"
+        dest: "{{ opencode_install_dir }}"
+        remote_src: true
+        owner: "{{ opencode_user }}"
+        group: "{{ opencode_user }}"
+        mode: "0755"
+
+    - name: Add opencode to PATH (bash)
+      ansible.builtin.lineinfile:
+        path: "{{ opencode_home }}/.bashrc"
+        line: "export PATH={{ opencode_install_dir }}:$PATH"
+        owner: "{{ opencode_user }}"
+        group: "{{ opencode_user }}"
+        mode: "0644"
+        create: true
+      when: opencode_shell == "/bin/bash"
+
+    - name: Ensure fish conf.d directory exists
+      ansible.builtin.file:
+        path: "{{ opencode_home }}/.config/fish/conf.d"
+        state: directory
+        owner: "{{ opencode_user }}"
+        group: "{{ opencode_user }}"
+        mode: "0700"
+      when: opencode_shell == "/bin/fish"
+
+    - name: Add opencode to PATH (fish)
+      ansible.builtin.copy:
+        dest: "{{ opencode_home }}/.config/fish/conf.d/opencode.fish"
+        content: "fish_add_path {{ opencode_install_dir }}\n"
+        owner: "{{ opencode_user }}"
+        group: "{{ opencode_user }}"
+        mode: "0644"
+      when: opencode_shell == "/bin/fish"

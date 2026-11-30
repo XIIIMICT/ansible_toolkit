@@ -1,0 +1,13 @@
+---
+opencode_user: ""
+opencode_home: ""
+opencode_shell: /bin/fish
+opencode_arch: >-
+  {{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'x64' }}
+opencode_asset_name: "opencode-linux-{{ opencode_arch }}.tar.gz"
+# Resolved from the newest tag in tasks; no version is hardcoded here.
+opencode_version: ""
+opencode_release_base_url: >-
+  https://github.com/anomalyco/opencode/releases/download/{{ opencode_version }}
+opencode_asset: "{{ opencode_release_base_url }}/{{ opencode_asset_name }}"
+opencode_install_dir: "{{ opencode_home }}/.opencode/bin"

@@ -1,0 +1,17 @@
+---
+argument_specs:
+  main:
+    short_description: Install the latest opencode CLI and add it to the user PATH
+    options:
+      opencode_user:
+        description: Owner of the installed binary.
+        type: str
+        required: true
+      opencode_home:
+        description: Home directory of that user.
+        type: str
+        required: true
+      opencode_shell:
+        description: Login shell, either /bin/bash or /bin/fish.
+        type: str
+        default: /bin/fish
