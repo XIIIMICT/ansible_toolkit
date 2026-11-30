@@ -47,8 +47,11 @@ jobs:
       - name: Run yamllint
         run: uv run yamllint .
 
-      - name: Create stub secrets for syntax check
-        run: cp inventory/group_vars/all/secrets.yaml.example inventory/group_vars/all/secrets.yaml
+      - name: Create stub secrets and vault password for syntax check
+        run: |
+          mkdir -p "$HOME/.ansible"
+          printf 'ci-stub\n' > "$HOME/.ansible/vault_pass"
+          cp inventory/group_vars/all/secrets.yaml.example inventory/group_vars/all/secrets.yaml
 
       - name: Check playbook syntax
         run: |
