@@ -41,9 +41,9 @@ vds:
 
 ### User, password, sudo, docker
 
-- `playbooks/tasks/ask_user_password.yaml` is included from `pre_tasks` of both playbooks. It prompts **only when the user does not exist yet**. Empty input means passwordless sudo; a non-empty password is hashed with `password_hash('sha512', salt)` using a stable salt in `~/.ansible/`.
+- `playbooks/tasks/ask_user_password.yaml` is included from `pre_tasks` of both playbooks. It prompts **only when the user does not exist yet**. Empty input leaves the account password-locked; a non-empty password is hashed with `password_hash('sha512', salt)` using a one-time salt. Sudo policy is independent (see below).
 - Use `getent ... fail_key: false`, not `failed_when: false`: the latter clears the `failed` flag that the prompt condition relied on. With `fail_key: false` a missing user is returned as `getent_passwd[user] = None`, so the condition must treat `None` as absent, not just test key membership.
-- The marker under `~/.ansible/` remembers "a password was set", so later runs do not silently flip sudo back to NOPASSWD. Its filename is scoped by `user_password_state_scope` (set per target) and `user_name` — never make it global, or a VDS password would break WSL sudo. Do not remove that persistence.
+- Sudo policy is explicit per host as `user.passwordless_sudo` in the vaulted secrets, not derived from controller-side files. A lost `~/.ansible/` or a re-created account cannot silently change sudo behaviour. The password prompt only hashes a new password when the user is absent; it never decides the sudo policy.
 - Debian/Ubuntu: sudo via a per-user drop-in from `community.general.sudoers`.
 - Arch: user joins `wheel`, `/etc/sudoers` gets `@includedir /etc/sudoers.d`, and a `10-wheel` drop-in is managed. Do not use the Debian branch on Arch.
 - `docker` group is granted only on VDS (`user_setup_groups: [docker]`). **Role order is load-bearing**: `geerlingguy.docker` must come before `user_setup`, otherwise the group does not exist and user creation fails.
@@ -72,6 +72,8 @@ vds:
 
 ```shell
 uv run ansible-galaxy install -r requirements.yaml
+# ~/.ansible/vault_pass must exist before linting: ansible-lint runs an
+# internal syntax-check and cannot prompt for a vault password.
 uv run ansible-lint
 uv run yamllint .
 # syntax-check needs a stub secrets.yaml; use secrets.yaml.example, then delete it
@@ -81,9 +83,11 @@ uv run ansible-playbook --syntax-check playbooks/wsl_arch.yaml
 
 Known check-mode limits: `authorized_key` requires an existing user; `geerlingguy.docker` needs `python3-debian`. Do not treat those as playbook regressions.
 
+For interactive vault input, comment out `vault_password_file` in `ansible.cfg` first and add `--ask-vault-pass` to the playbook command. The configured file takes precedence, so the flag alone is not enough if the file path is still set.
+
 ## Intentional non-goals
 
-- No Ansible Vault yet; secrets are plain YAML, protected only by `.gitignore`.
+- Ansible Vault is used; the password file lives outside the repo. No Vault ID/labels or per-environment vaults yet — there is a single vault password.
 - `docker_users: []` — the new user is in `docker` via `user_setup_groups`, not via the Docker role variable.
 - `opencode` is not installed from the Arch package: that channel lags behind the GitHub release.
 - The `jahrik.yay` Galaxy role is pinned to a commit because the upstream repo has no tags; keep the pin.

@@ -770,7 +770,21 @@ vds:
 - `--syntax-check` обоих плейбуков с зашифрованным файлом — OK;
 - если временно убрать файл пароля, запуск падает с явным сообщением `vault password file ... was not found`.
 
-В CI создаётся одноразовый stub-пароль: там `secrets.yaml` копируется из `.example` в открытом виде, но `ansible.cfg` всё равно требует наличия файла пароля. README и `AGENTS.md` обновлены: редактирование секретов — через `ansible-vault edit`, альтернатива — `--ask-vault-pass`.
+В CI создаётся одноразовый stub-пароль: там `secrets.yaml` копируется из `.example` в открытом виде, но `ansible.cfg` всё равно требует наличия файла пароля. README и `AGENTS.md` обновлены: редактирование секретов — через `ansible-vault edit`, альтернатива — `--ask-vault-pass` (с предварительным отключением `vault_password_file` в `ansible.cfg`).
+
+## Четвёртое ревью: CI, состояние паролей, документация
+
+**CI (P1).** Внешний прогон `run #8` упал: `ansible-lint` сам выполняет внутренний syntax-check и требует файл Vault-пароля, а stub создавался после линтера. Шаг «Create stub secrets and vault password» перенесён перед `ansible-lint`. Реальный пароль в CI не передаётся.
+
+**Область состояния (P1/P2).** Переопределения `user_password_state_scope` в `group_vars/vds_deb.yaml` и `group_vars/wsl_arch.yaml` удалены: они давали общий маркер для всех хостов одной группы. Осталось только `{{ inventory_hostname }}` в `group_vars/all/vars.yaml` — но вместе со следующим пунктом локальные маркеры вообще упразднены.
+
+**Политика sudo отделена от наличия пароля (P2).** Вместо вывода из локального маркера (`user_password_was_set`) sudo-политика теперь задаётся явно на хосте: `user.passwordless_sudo` в зашифрованном `secrets.yaml` → `user_setup_sudo_nopassword`. Удалены `user_password_*_file`, `user_password_state_*`, `user_password_was_set` и задачи записи маркера. Соль для хэша теперь одноразовая (`lookup('password', '/dev/null')`), потому что `update_password: on_create` делает постоянную соль ненужной. Потеря `~/.ansible/` или пересоздание аккаунта больше не меняет удалённую конфигурацию sudo.
+
+Проверено в pty: пользователь существует → prompt пропущен, политика из Vault; пользователя нет + пароль → хэш `$6$`, политика из Vault; пользователя нет + пустой ввод → хэша нет, политика из Vault; явный `passwordless_sudo: false` → `sudo_nopassword=False` независимо от ввода.
+
+**Документация (P2).** Устаревшая строка «No Ansible Vault yet» удалена из `AGENTS.md`; добавлено требование существования `~/.ansible/vault_pass` до запуска `ansible-lint` и пояснение, что интерактивный ввод применим к playbook, но не к линтеру. README описывает `user.passwordless_sudo` и корректный переход в интерактивный режим.
+
+**CI paths-ignore (P2).** Убраны исключения `pyproject.toml`, `uv.lock`, `*.example` — изменения версий и шаблона inventory должны вызывать CI. Оставлены только `README.md` и `LICENSE`.
 
 ## Перезапуск sshd после правок
 

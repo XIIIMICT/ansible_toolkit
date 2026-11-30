@@ -49,6 +49,7 @@ uv run ansible-galaxy install -r requirements.yaml
    user- and host-specific values:
 
    - `user.name` — the user to create (also used for `ansible_user`, home and hostname-independent paths);
+   - `user.passwordless_sudo` — explicit sudo policy for this host (`true` = NOPASSWD); independent of the password prompt;
    - `user.ssh_dir` — directory on the controller with the keys;
    - `user.copy_keys` — key files to copy, relative to `user.ssh_dir`;
    - `user.copy_authorized_keys` — `authorized_keys` files to copy, also relative to `user.ssh_dir`;
@@ -67,8 +68,10 @@ uv run ansible-vault encrypt inventory/group_vars/all/secrets.yaml
 ```
 
    Use `uv run ansible-vault edit inventory/group_vars/all/secrets.yaml` for later
-   changes. If you prefer an interactive password, omit the password file and add
-   `--ask-vault-pass` to the Ansible commands instead.
+   changes. For interactive input instead of a file, comment out `vault_password_file`
+   in `ansible.cfg` and add `--ask-vault-pass` to playbook commands — the configured
+   file takes precedence, so the flag alone is not enough. `ansible-lint` cannot
+   prompt at all; it needs a readable password file before it runs.
 
 5. Load the private key into ssh-agent on the controller before running Ansible:
 
