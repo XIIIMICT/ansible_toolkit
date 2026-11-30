@@ -1,0 +1,87 @@
+# Agent notes
+
+Read this before editing. Rationale and the full audit trail are in `ANSIBLE_AUDIT.md`; this file is the short operating contract.
+
+## Intent
+
+A **personal** bootstrap toolkit with two separate targets, not a general role collection:
+
+- `playbooks/vds_deb.yaml` — Debian/Ubuntu VDS, remote over SSH.
+- `playbooks/wsl_arch.yaml` — Arch Linux WSL, `ansible_connection=local`.
+
+The user's standard is: after a run there must be **no manual fix-ups**. If something still has to be done by hand after the playbook, that is treated as a defect, not as normal operations. Prefer declarative modules over `command`/`shell`; add a task rather than documenting a manual step.
+
+## Hard constraints
+
+- Use `uv` for every Python tool: `uv sync`, `uv run ansible-playbook`, `uv run ansible-lint`. Do not call `python`/`pip` directly. Python is pinned to 3.14 in `pyproject.toml`.
+- All user- and host-specific values live in `inventory/group_vars/all/secrets.yaml` (gitignored, created from `secrets.yaml.example`). Do not reintroduce a username, hostname, home path or SSH directory into roles or playbooks — `inventory/group_vars/all/vars.yaml` derives them from secrets.
+- Never commit `secrets.yaml`. The example uses a documentation-only IP; keep it that way.
+- Every local role with configurable variables has `meta/argument_specs.yml` (`chaotic_aur` has none: all its vars are task-local). Changing a role variable means updating its spec in the same change.
+- Use FQCNs everywhere. Keep `ansible-lint` at zero failures and zero warnings.
+
+## Secrets contract
+
+```yaml
+user:
+  name: scorpion                 # login, home and sudo identity
+  ssh_dir: ~/.ssh                # controller-side directory
+  copy_keys: [hostvds_id_ed25519, hostvds_id_ed25519.pub]  # relative to ssh_dir
+  copy_authorized_keys: [authorized_keys]                  # relative to ssh_dir, separate list
+host:
+  name: scorpion-hostvds         # hostname set on the target
+vds:
+  host: 192.0.2.10
+  identity_file: ~/.ssh/hostvds_id_ed25519  # private key used by Ansible
+```
+
+`user_setup_public_key_path` is derived as `vds.identity_file + '.pub'`. If that file is missing, the play fails at the `authorized_key` task — that is the intended signal.
+
+## Behavior that is easy to break
+
+### User, password, sudo, docker
+
+- `playbooks/tasks/ask_user_password.yaml` is included from `pre_tasks` of both playbooks. It prompts **only when the user does not exist yet**. Empty input means passwordless sudo; a non-empty password is hashed with `password_hash('sha512', salt)` using a stable salt in `~/.ansible/`.
+- The presence of `~/.ansible/user-password-enabled` remembers "a password was set", so later runs do not silently flip sudo back to NOPASSWD. Do not remove that persistence.
+- Debian/Ubuntu: sudo via a per-user drop-in from `community.general.sudoers`.
+- Arch: user joins `wheel`, `/etc/sudoers` gets `@includedir /etc/sudoers.d`, and a `10-wheel` drop-in is managed. Do not use the Debian branch on Arch.
+- `docker` group is granted only on VDS (`user_setup_groups: [docker]`). **Role order is load-bearing**: `geerlingguy.docker` must come before `user_setup`, otherwise the group does not exist and user creation fails.
+
+### SSH keys
+
+- `ssh_client` copies only the files named in `user.copy_keys` and `user.copy_authorized_keys`, preserving basenames into `~/.ssh/`. It must never copy the whole directory again.
+- A controller's `authorized_keys` contains keys allowed *into the controller*; it does not authorize the controller's own public key on the target. That is why `playbooks/tasks/authorize_controller_key.yaml` runs in `post_tasks` and re-adds the key from `vds.identity_file.pub`. Keep that task after the copy.
+- Check mode cannot run `authorized_key` before the user exists (module limitation, not a bug). A full `--check` is only meaningful once the target user already exists.
+
+### sshd restart
+
+- Three `lineinfile` tasks notify `Restart SSH`; Ansible deduplicates the notification to one restart.
+- `playbooks/vds_deb.yaml` has an explicit `meta: flush_handlers` after `roles:`. Without it a failure in a later role leaves a new config on disk with the old daemon running. Do not remove it.
+- `Ensure sshd is running and enabled` is not a restart — the handler performs `state: restarted`. Handlers run before `post_tasks`, so the key re-authorization happens after the restart.
+
+### Other per-target choices
+
+- `chaotic_aur` belongs to the WSL playbook only; it is guarded by `pkg_mgr == pacman` and must not be added back to VDS.
+- Fail2Ban on VDS uses `backend = systemd` with `journalmatch` for `ssh` (Ubuntu may have no `/var/log/auth.log`) and `allowipv6: true`. On Arch the default logpath path remains unless overridden.
+- `ufw` rules pass `delete: item.delete | default(false)`; removing a rule from the list alone leaves it active in ufw.
+- `opencode` installs the **latest** release on both OSes. The version is read from `releases.atom` (first `<title>vX.Y.Z</title>`), not from `releases/latest` (which points at the older v1 line). The tarball is verified against `SHA256SUMS` and unpacked to `~/.opencode/bin`.
+- The VDS playbook changes hostname, timezone, sshd policy and firewall. Never run it against a machine you care about without console/IPMI access, and load the private key into `ssh-agent` on the controller first.
+
+## Verification before declaring done
+
+```shell
+uv run ansible-galaxy install -r requirements.yaml
+uv run ansible-lint
+uv run yamllint .
+# syntax-check needs a stub secrets.yaml; use secrets.yaml.example, then delete it
+uv run ansible-playbook --syntax-check playbooks/vds_deb.yaml
+uv run ansible-playbook --syntax-check playbooks/wsl_arch.yaml
+```
+
+Known check-mode limits: `authorized_key` requires an existing user; `geerlingguy.docker` needs `python3-debian`. Do not treat those as playbook regressions.
+
+## Intentional non-goals
+
+- No Ansible Vault yet; secrets are plain YAML, protected only by `.gitignore`.
+- `docker_users: []` — the new user is in `docker` via `user_setup_groups`, not via the Docker role variable.
+- `opencode` is not installed from the Arch package: that channel lags behind the GitHub release.
+- The `jahrik.yay` Galaxy role is pinned to a commit because the upstream repo has no tags; keep the pin.

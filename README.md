@@ -9,14 +9,16 @@
 [![Ansible Lint & yamllint checks](https://github.com/Scorpi-ON/ansible_toolkit/actions/workflows/linters.yaml/badge.svg)](https://github.com/Scorpi-ON/ansible_toolkit/actions/workflows/linters.yaml)
 [![CodeQL (GH Actions)](https://github.com/Scorpi-ON/ansible_toolkit/actions/workflows/codeql.yaml/badge.svg)](https://github.com/Scorpi-ON/ansible_toolkit/actions/workflows/codeql.yaml)
 
-An Ansible [playbook set](./playbooks) for my personal needs: configuring WSL (Arch Linux) and a single VDS server (Ubuntu/Debian).
+An Ansible [playbook set](./playbooks) for my personal needs: configuring WSL (Arch Linux) and VDS servers (Ubuntu/Debian).
 
 ## What's inside
-- [x] package installation and Docker setup
-- [x] connection of AUR and Chaotic-AUR for Arch Linux
-- [x] non-root user setup
+
+- [x] package installation, system upgrades and Docker setup
+- [x] AUR and Chaotic-AUR on Arch Linux
+- [x] non-root user with SSH keys, sudo (per-OS) and optional password
 - [x] Fish shell configs for the user
-- [x] [Pay Respects](https://github.com/iffse/pay-respects) for user's shell (Fish or Bash)
+- [x] [Pay Respects](https://github.com/iffse/pay-respects) for Fish and Bash
+- [x] opencode CLI (latest release on both Ubuntu and Arch)
 - [x] client- and server-side SSH setup
 - [x] ufw and Fail2Ban configs
 
@@ -24,37 +26,68 @@ An Ansible [playbook set](./playbooks) for my personal needs: configuring WSL (A
 
 0. Clone the repository and enter its directory.
 
-1. Install the uv package manager using one of the available methods. For example, on Linux/macOS:
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```shell
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-You can also use the package provided by your distribution's package manager, if exists (e.g. for Arch Linux).
-
-2. Install Ansible:
+2. Install Ansible and the Python dependencies (Python 3.14):
 
 ```shell
-uv sync --no-dev
+uv sync --frozen
 ```
 
-Then activate the `.venv` virtual environment.
-
-You can also use Ansible packages provided by your distribution's package manager.
-
-3. Install the project's Ansible dependencies:
+3. Install the Ansible dependencies (roles and collections):
 
 ```shell
-ansible-galaxy install -r requirements.yaml
+uv run ansible-galaxy install -r requirements.yaml
 ```
 
-4. Create `inventory/group_vars/all/secrets.yaml` based on the [example](./inventory/group_vars/all/secrets.yaml.example).
-5. Run playbooks with:
+4. Create `inventory/group_vars/all/secrets.yaml` from the
+   [example](./inventory/group_vars/all/secrets.yaml.example). It contains the only
+   user- and host-specific values:
+
+   - `user.name` — the user to create (also used for `ansible_user`, home and hostname-independent paths);
+   - `user.ssh_dir` — directory on the controller with the keys;
+   - `user.copy_keys` — key files to copy, relative to `user.ssh_dir`;
+   - `user.copy_authorized_keys` — `authorized_keys` files to copy, also relative to `user.ssh_dir`;
+   - `host.name` — the hostname to set on the target;
+   - `vds.host` / `vds.identity_file` — connection address and private key.
+
+5. Load the private key into ssh-agent on the controller before running Ansible:
 
 ```shell
-ansible-playbook -u root playbooks/<PLAYBOOK_FILE>  # if the user has not been created yet 
-ansible-playbook playbooks/<PLAYBOOK_FILE> --ask-become-pass
+ssh-add ~/.ssh/hostvds_id_ed25519
 ```
+
+6. For the very first run on a fresh VDS, connect as root. If the user does not exist
+   yet, the playbook asks for a password interactively; press Enter to leave it
+   empty (key-only access + passwordless sudo):
+
+```shell
+uv run ansible-playbook -u root playbooks/vds_deb.yaml --ask-become-pass
+```
+
+   On Debian/Ubuntu sudo is granted via a per-user drop-in in `/etc/sudoers.d`; on
+   Arch Linux the user is added to `wheel` and a `10-wheel` drop-in is managed.
+   On VDS the user is also added to `docker` — the Docker role runs first, so the
+   group already exists.
+
+   Subsequent runs (no password prompt because the user already exists):
+
+```shell
+uv run ansible-playbook playbooks/vds_deb.yaml --ask-become-pass
+uv run ansible-playbook playbooks/wsl_arch.yaml --ask-become-pass
+```
+
+Selected SSH keys and `authorized_keys` files from `user.ssh_dir` are copied to the
+target user's `~/.ssh/` with basename preserved (`0600` for keys, `0644` for `*.pub`).
+The controller's public key from `vds.identity_file.pub` is (re)authorized after the
+copy so Ansible can keep connecting.
+
+`opencode` is installed from the newest GitHub release on both systems (resolved via
+`git ls-remote`, verified with `SHA256SUMS`) into `~/.opencode/bin`.
 
 ## Development
 
@@ -67,12 +100,16 @@ uv sync
 2. Install the pre-commit hook for linting Ansible and YAML files:
 
 ```shell
-pre-commit install
+uv run pre-commit install
 ```
 
-3. To format code, run:
+3. To check formatting and syntax:
 
 ```shell
-ansible-lint --fix
-yamllint .
+uv run ansible-lint
+uv run yamllint .
+uv run ansible-playbook --syntax-check playbooks/vds_deb.yaml
+uv run ansible-playbook --syntax-check playbooks/wsl_arch.yaml
 ```
+
+Audit notes and the list of applied fixes are in [ANSIBLE_AUDIT.md](./ANSIBLE_AUDIT.md).
