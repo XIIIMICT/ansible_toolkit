@@ -1,4 +1,7 @@
 ---
+# Keeps the controller-side password marker isolated from the VDS target.
+user_password_state_scope: wsl_arch
+
 base_packages_list:
   - sudo
   - micro

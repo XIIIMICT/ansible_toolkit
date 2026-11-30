@@ -7,8 +7,12 @@ user_ssh_dir: "{{ user.ssh_dir }}"
 user_copy_keys: "{{ user.copy_keys }}"
 user_copy_authorized_keys: "{{ user.copy_authorized_keys }}"
 user_password_salt_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/.ansible"
-user_password_salt_file: "{{ user_password_salt_dir }}/user-password-salt"
-user_password_marker_file: "{{ user_password_salt_dir }}/user-password-enabled"
+# Controller-side state is scoped per target and per user: two playbooks
+# must never inherit each other's password/sudo policy.
+user_password_state_scope: "{{ inventory_hostname }}"
+user_password_state_key: "{{ user_password_state_scope }}-{{ user_name }}"
+user_password_salt_file: "{{ user_password_salt_dir }}/{{ user_password_state_key }}-salt"
+user_password_marker_file: "{{ user_password_salt_dir }}/{{ user_password_state_key }}-password-enabled"
 
 hostname: "{{ host.name }}"
 timezone_name: Europe/Moscow
