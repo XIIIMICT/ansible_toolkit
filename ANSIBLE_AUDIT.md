@@ -762,6 +762,16 @@ vds:
 
 Добавлена проверка результата извлечения версии: версия берётся через `regex_findall`, если формат ленты изменится, `set_fact` даст `v`, и отдельный `assert` сразу упадёт с понятным сообщением вместо непонятной ошибки в `get_url`. Проверено на двух входах: валидная лента даёт `v2.4.2` и проходит assert; лента без `<title>vX.Y.Z</title>` даёт `v` и assert корректно падает.
 
+## Ansible Vault
+
+`inventory/group_vars/all/secrets.yaml` зашифрован через `ansible-vault encrypt` (AES256). Пароль хранится вне репозитория в `~/.ansible/vault_pass` с режимом `0600`, путь прописан в `ansible.cfg` как `vault_password_file`, поэтому обычные `ansible-playbook`/`ansible-vault view` работают без дополнительных флагов. Проверено:
+
+- `uv run ansible-vault view inventory/group_vars/all/secrets.yaml` — показывает исходный YAML;
+- `--syntax-check` обоих плейбуков с зашифрованным файлом — OK;
+- если временно убрать файл пароля, запуск падает с явным сообщением `vault password file ... was not found`.
+
+В CI создаётся одноразовый stub-пароль: там `secrets.yaml` копируется из `.example` в открытом виде, но `ansible.cfg` всё равно требует наличия файла пароля. README и `AGENTS.md` обновлены: редактирование секретов — через `ansible-vault edit`, альтернатива — `--ask-vault-pass`.
+
 ## Перезапуск sshd после правок
 
 Проверено в `--check --diff`: три задачи `lineinfile` в `roles/sshd` корректно посылают `notify: Restart SSH`, handler из `roles/sshd/handlers/main.yml` выполняется **один раз** (Ansible дедуплицирует notify), имя совпадает, `sshd_service_name: ssh` разрешается. Задача `Ensure sshd is running and enabled` — не перезапуск, она только гарантирует запущенный/включённый сервис; реальный restart делает handler.

@@ -15,7 +15,7 @@ The user's standard is: after a run there must be **no manual fix-ups**. If some
 
 - Use `uv` for every Python tool: `uv sync`, `uv run ansible-playbook`, `uv run ansible-lint`. Do not call `python`/`pip` directly. Python is pinned to 3.14 in `pyproject.toml`.
 - All user- and host-specific values live in `inventory/group_vars/all/secrets.yaml` (gitignored, created from `secrets.yaml.example`). Do not reintroduce a username, hostname, home path or SSH directory into roles or playbooks — `inventory/group_vars/all/vars.yaml` derives them from secrets.
-- Never commit `secrets.yaml`. The example uses a documentation-only IP; keep it that way.
+- Never commit `secrets.yaml`. The example uses a documentation-only IP; keep it that way. The real file is Ansible Vault encrypted; `ansible.cfg` points to `~/.ansible/vault_pass` outside the repo. Never commit or inline that password. CI creates a throwaway stub password because its stub `secrets.yaml` is plain.
 - Every local role with configurable variables has `meta/argument_specs.yml` (`chaotic_aur` has none: all its vars are task-local). Changing a role variable means updating its spec in the same change.
 - Use FQCNs everywhere. Keep `ansible-lint` at zero failures and zero warnings.
 - Galaxy roles and collections are pinned to exact versions in `requirements.yaml` (no ranges) — `uv.lock` covers Python only. Bump them deliberately.

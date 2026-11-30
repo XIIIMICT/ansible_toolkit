@@ -55,6 +55,21 @@ uv run ansible-galaxy install -r requirements.yaml
    - `host.name` — the hostname to set on the target;
    - `vds.host` / `vds.identity_file` — connection address and private key.
 
+   Encrypt it with Ansible Vault. The vault password is kept outside the repo at
+   `~/.ansible/vault_pass` (the path is configured in `ansible.cfg`); create it once
+   with a generated secret:
+
+```shell
+mkdir -p ~/.ansible
+head -c 32 /dev/urandom | base64 > ~/.ansible/vault_pass
+chmod 600 ~/.ansible/vault_pass
+uv run ansible-vault encrypt inventory/group_vars/all/secrets.yaml
+```
+
+   Use `uv run ansible-vault edit inventory/group_vars/all/secrets.yaml` for later
+   changes. If you prefer an interactive password, omit the password file and add
+   `--ask-vault-pass` to the Ansible commands instead.
+
 5. Load the private key into ssh-agent on the controller before running Ansible:
 
 ```shell
