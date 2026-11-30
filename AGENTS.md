@@ -41,6 +41,7 @@ vds:
 ### User, password, sudo, docker
 
 - `playbooks/tasks/ask_user_password.yaml` is included from `pre_tasks` of both playbooks. It prompts **only when the user does not exist yet**. Empty input means passwordless sudo; a non-empty password is hashed with `password_hash('sha512', salt)` using a stable salt in `~/.ansible/`.
+- Use `getent ... fail_key: false`, not `failed_when: false`: the latter clears the `failed` flag that the prompt condition relied on. With `fail_key: false` a missing user is returned as `getent_passwd[user] = None`, so the condition must treat `None` as absent, not just test key membership.
 - The presence of `~/.ansible/user-password-enabled` remembers "a password was set", so later runs do not silently flip sudo back to NOPASSWD. Do not remove that persistence.
 - Debian/Ubuntu: sudo via a per-user drop-in from `community.general.sudoers`.
 - Arch: user joins `wheel`, `/etc/sudoers` gets `@includedir /etc/sudoers.d`, and a `10-wheel` drop-in is managed. Do not use the Debian branch on Arch.
