@@ -1,23 +1,36 @@
 ---
-- name: Update package cache
-  ansible.builtin.package:
+- name: Update package cache (apt)
+  ansible.builtin.apt:
     update_cache: true
-  when: base_packages_update_cache | bool
+    cache_valid_time: 3600
+  when:
+    - base_packages_update_cache | bool
+    - ansible_facts['pkg_mgr'] == 'apt'
 
-- name: Upgrade installed packages
-  when: base_packages_upgrade | bool
-  block:
-    - name: Upgrade installed packages (apt) # noqa: package-latest
-      ansible.builtin.package:
-        name: "*"
-        state: latest
-      when: ansible_facts['pkg_mgr'] == 'apt'
-    - name: Upgrade installed packages (pacman)
-      community.general.pacman:
-        upgrade: true
-      when: ansible_facts['pkg_mgr'] == 'pacman'
+- name: Update package cache (pacman)
+  community.general.pacman:
+    update_cache: true
+  when:
+    - base_packages_update_cache | bool
+    - ansible_facts['pkg_mgr'] == 'pacman'
+
+- name: Upgrade installed packages (apt)
+  ansible.builtin.apt:
+    upgrade: dist
+  when:
+    - base_packages_upgrade | bool
+    - ansible_facts['pkg_mgr'] == 'apt'
+
+- name: Upgrade installed packages (pacman)
+  community.general.pacman:
+    update_cache: "{{ base_packages_update_cache | bool }}"
+    upgrade: true
+  when:
+    - base_packages_upgrade | bool
+    - ansible_facts['pkg_mgr'] == 'pacman'
 
 - name: Install base packages
   ansible.builtin.package:
     name: "{{ base_packages_list }}"
+    state: present
   when: base_packages_list | length > 0

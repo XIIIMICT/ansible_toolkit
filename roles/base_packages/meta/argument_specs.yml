@@ -1,0 +1,18 @@
+---
+argument_specs:
+  main:
+    short_description: Update caches, upgrade the system and install base packages
+    options:
+      base_packages_update_cache:
+        description: Update the package cache before installing.
+        type: bool
+        default: true
+      base_packages_upgrade:
+        description: Upgrade installed packages.
+        type: bool
+        default: true
+      base_packages_list:
+        description: Packages to install.
+        type: list
+        elements: str
+        default: []

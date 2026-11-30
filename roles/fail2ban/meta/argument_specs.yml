@@ -1,0 +1,37 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure Fail2Ban
+    options:
+      fail2ban_sshd_service_name:
+        description: SSH service unit name used for journalmatch.
+        type: str
+        default: ssh
+      fail2ban_banaction_ufw:
+        description: Use ufw as banaction.
+        type: bool
+        default: false
+      fail2ban_backend:
+        description: Fail2Ban backend; set to systemd on journald-only systems.
+        type: str
+        default: ""
+      fail2ban_logpath:
+        description: Auth log path when backend is not systemd.
+        type: str
+        default: /var/log/auth.log
+      fail2ban_bantime:
+        description: Ban duration.
+        type: str
+        default: 1d
+      fail2ban_findtime:
+        description: Window for maxretry.
+        type: str
+        default: 1h
+      fail2ban_maxretry:
+        description: Allowed retries before a ban.
+        type: str
+        default: "3"
+      fail2ban_allowipv6:
+        description: Allow banning IPv6 addresses.
+        type: bool
+        default: true

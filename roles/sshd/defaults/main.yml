@@ -1,4 +1,5 @@
 ---
 sshd_disable_password_auth: true
+sshd_disable_kbd_interactive_auth: true
 sshd_disable_include_conf: false
 sshd_service_name: ssh

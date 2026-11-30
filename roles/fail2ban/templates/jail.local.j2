@@ -2,6 +2,9 @@
 {% if fail2ban_banaction_ufw | bool %}
 banaction = ufw
 {% endif %}
+{% if fail2ban_backend | length > 0 %}
+backend = {{ fail2ban_backend }}
+{% endif %}
 bantime = {{ fail2ban_bantime }}
 findtime = {{ fail2ban_findtime }}
 maxretry = {{ fail2ban_maxretry }}
@@ -11,4 +14,8 @@ allowipv6 = {{ fail2ban_allowipv6 }}
 enabled = true
 port = ssh
 filter = sshd
+{% if fail2ban_backend == 'systemd' %}
+journalmatch = _SYSTEMD_UNIT={{ fail2ban_sshd_service_name }}.service
+{% else %}
 logpath = {{ fail2ban_logpath }}
+{% endif %}

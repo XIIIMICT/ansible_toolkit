@@ -1,0 +1,21 @@
+---
+argument_specs:
+  main:
+    short_description: Install pay-respects and add it to the user PATH
+    options:
+      pay_respects_user:
+        description: User who will use pay-respects.
+        type: str
+        required: true
+      pay_respects_home:
+        description: Home directory of that user.
+        type: str
+        required: true
+      pay_respects_shell:
+        description: Login shell, either /bin/bash or /bin/fish.
+        type: str
+        default: /bin/bash
+      pay_respects_version:
+        description: Pinned pay-respects release tag used for the install script.
+        type: str
+        default: v0.9.0

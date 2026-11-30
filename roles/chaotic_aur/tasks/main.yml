@@ -18,7 +18,8 @@
         pacman-key --recv-key {{ chaotic_aur_keyid }} --keyserver {{ chaotic_aur_keyserver }}
       register: chaotic_aur_key_receive
       changed_when: >-
-        'not changed' in chaotic_aur_key_receive.stdout
+        'imported' in
+        ((chaotic_aur_key_receive.stdout + chaotic_aur_key_receive.stderr) | lower)
       when: chaotic_aur_key_check.rc != 0
 
     - name: Locally sign Chaotic-AUR key
@@ -38,6 +39,7 @@
       ansible.builtin.blockinfile:
         path: /etc/pacman.conf
         prepend_newline: true
+        marker: "# {mark} ANSIBLE MANAGED CHAOTIC-AUR"
         block: |
           [chaotic-aur]
           Include = /etc/pacman.d/chaotic-mirrorlist

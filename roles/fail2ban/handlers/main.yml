@@ -1,6 +1,5 @@
 ---
-- name: Start and autostart Fail2Ban
+- name: Restart Fail2Ban
   ansible.builtin.service:
     name: fail2ban
     state: restarted
-    enabled: true

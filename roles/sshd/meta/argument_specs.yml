@@ -1,0 +1,21 @@
+---
+argument_specs:
+  main:
+    short_description: Harden sshd configuration and keep the service running
+    options:
+      sshd_disable_password_auth:
+        description: Disable PasswordAuthentication.
+        type: bool
+        default: true
+      sshd_disable_kbd_interactive_auth:
+        description: Disable KbdInteractiveAuthentication (PAM password fallback).
+        type: bool
+        default: true
+      sshd_disable_include_conf:
+        description: Comment out the sshd_config.d Include directive.
+        type: bool
+        default: false
+      sshd_service_name:
+        description: Name of the SSH service.
+        type: str
+        default: ssh

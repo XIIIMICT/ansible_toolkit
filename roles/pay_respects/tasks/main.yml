@@ -1,8 +1,9 @@
 ---
-- name: Block
+- name: Configure pay-respects
   vars:
     pay_respects_bin_path: "{{ pay_respects_home }}/.local/bin"
-    pay_respects_url: https://raw.githubusercontent.com/iffse/pay-respects/main/install.sh
+    pay_respects_url: >-
+      https://raw.githubusercontent.com/iffse/pay-respects/{{ pay_respects_version }}/install.sh
     pay_respects_install_script: /tmp/pay-respects-install.sh
   block:
     - name: Ensure pay_respects_user and pay_respects_home are set
@@ -23,6 +24,7 @@
         - name: Install apt-file and zstd
           ansible.builtin.package:
             name: [apt-file, zstd]
+            state: present
           notify: Update apt-file cache
 
         - name: Download pay-respects install script
@@ -31,7 +33,7 @@
             dest: "{{ pay_respects_install_script }}"
             mode: "0755"
 
-        - name: Install pay-respects
+        - name: Install pay-respects as user
           become: true
           become_user: "{{ pay_respects_user }}"
           ansible.builtin.command: sh "{{ pay_respects_install_script }}"
@@ -41,7 +43,7 @@
     - name: Install pay-respects on Arch Linux
       when: ansible_facts['pkg_mgr'] == 'pacman'
       block:
-        - name: Install pay-respects
+        - name: Install pay-respects from AUR
           ansible.builtin.include_role:
             name: jahrik.yay
           vars:
@@ -54,11 +56,25 @@
             path: "{{ pay_respects_home }}/.bashrc"
             line: "export PATH={{ pay_respects_bin_path }}:$PATH"
             owner: "{{ pay_respects_user }}"
+            group: "{{ pay_respects_user }}"
+            mode: "0644"
+            create: true
           when: pay_respects_shell == "/bin/bash"
 
+        - name: Ensure fish conf.d directory exists
+          ansible.builtin.file:
+            path: "{{ pay_respects_home }}/.config/fish/conf.d"
+            state: directory
+            owner: "{{ pay_respects_user }}"
+            group: "{{ pay_respects_user }}"
+            mode: "0700"
+          when: pay_respects_shell == "/bin/fish"
+
         - name: Add pay-respects to PATH (fish)
-          ansible.builtin.command: fish -c "fish_add_path {{ pay_respects_bin_path }}"
-          register: pay_respects_cmd_result
-          changed_when: pay_respects_cmd_result.rc == 0
-          failed_when: false
+          ansible.builtin.copy:
+            dest: "{{ pay_respects_home }}/.config/fish/conf.d/pay-respects.fish"
+            content: "fish_add_path {{ pay_respects_bin_path }}\n"
+            owner: "{{ pay_respects_user }}"
+            group: "{{ pay_respects_user }}"
+            mode: "0644"
           when: pay_respects_shell == "/bin/fish"

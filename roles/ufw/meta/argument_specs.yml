@@ -1,0 +1,22 @@
+---
+argument_specs:
+  main:
+    short_description: Configure and enable ufw
+    options:
+      ufw_default_incoming:
+        description: Default incoming policy.
+        type: str
+        default: deny
+      ufw_default_outgoing:
+        description: Default outgoing policy.
+        type: str
+        default: allow
+      ufw_logging:
+        description: ufw logging level.
+        type: str
+        default: low
+      ufw_rules:
+        description: List of ufw rules; set delete=true to remove a rule.
+        type: list
+        elements: dict
+        default: []

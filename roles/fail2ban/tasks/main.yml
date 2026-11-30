@@ -2,12 +2,19 @@
 - name: Install Fail2Ban
   ansible.builtin.package:
     name: fail2ban
+    state: present
 
-- name: Config fail2ban
+- name: Configure fail2ban
   ansible.builtin.template:
     src: jail.local.j2
     dest: /etc/fail2ban/jail.local
     owner: root
     group: root
     mode: "0644"
-  notify: Start and autostart Fail2Ban
+  notify: Restart Fail2Ban
+
+- name: Ensure Fail2Ban is running and enabled
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true

@@ -1,5 +1,5 @@
 ---
-- name: Block
+- name: Configure fish shell
   vars:
     shell_fish_config_dir: "{{ shell_fish_home }}/.config/fish"
     shell_fish_files:
@@ -20,12 +20,25 @@
     - name: Ensure fish package is installed
       ansible.builtin.package:
         name: fish
+        state: present
+
+    - name: Ensure fish config directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ shell_fish_user }}"
+        group: "{{ shell_fish_user }}"
+        mode: "0700"
+      loop:
+        - "{{ shell_fish_config_dir }}"
+        - "{{ shell_fish_config_dir }}/functions"
 
     - name: Copy fish files
       ansible.builtin.copy:
         src: "{{ item.src }}"
         dest: "{{ item.dest }}"
         owner: "{{ shell_fish_user }}"
+        group: "{{ shell_fish_user }}"
         mode: "0644"
       loop: "{{ shell_fish_files }}"
       when: shell_fish_files | length > 0

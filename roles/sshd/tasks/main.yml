@@ -1,10 +1,10 @@
 ---
-- name: Block
+- name: Harden sshd configuration
   vars:
     sshd_config_path: /etc/ssh/sshd_config
     sshd_validate_cmd: sshd -t -f %s
   block:
-    - name: Ensure sshd configuration settings are set
+    - name: Ensure sshd service name is set
       ansible.builtin.assert:
         that: sshd_service_name | length > 0
         fail_msg: sshd_service_name is required
@@ -18,6 +18,15 @@
       notify: Restart SSH
       when: sshd_disable_password_auth | bool
 
+    - name: Disable keyboard-interactive authentication
+      ansible.builtin.lineinfile:
+        path: "{{ sshd_config_path }}"
+        regexp: "^(#\\s*)?KbdInteractiveAuthentication\\s+\\S+"
+        line: KbdInteractiveAuthentication no
+        validate: "{{ sshd_validate_cmd }}"
+      notify: Restart SSH
+      when: sshd_disable_kbd_interactive_auth | bool
+
     - name: Disable sshd_config.d include
       ansible.builtin.lineinfile:
         path: "{{ sshd_config_path }}"
@@ -26,3 +35,9 @@
         validate: "{{ sshd_validate_cmd }}"
       notify: Restart SSH
       when: sshd_disable_include_conf | bool
+
+    - name: Ensure sshd is running and enabled
+      ansible.builtin.service:
+        name: "{{ sshd_service_name }}"
+        state: started
+        enabled: true

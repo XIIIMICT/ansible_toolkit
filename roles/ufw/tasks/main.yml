@@ -35,6 +35,7 @@
     from_ip: "{{ item.from_ip | default(omit) }}"
     to_ip: "{{ item.to_ip | default(omit) }}"
     direction: "{{ item.direction | default(omit) }}"
+    delete: "{{ item.delete | default(false) }}"
   loop: "{{ ufw_rules }}"
   when: ufw_rules | length > 0
 

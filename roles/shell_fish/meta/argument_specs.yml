@@ -1,0 +1,13 @@
+---
+argument_specs:
+  main:
+    short_description: Install fish and deploy user configuration
+    options:
+      shell_fish_user:
+        description: Owner of the fish configuration files.
+        type: str
+        required: true
+      shell_fish_home:
+        description: Home directory of the fish user.
+        type: str
+        required: true

@@ -2,3 +2,4 @@
 pay_respects_user: ""
 pay_respects_home: ""
 pay_respects_shell: "/bin/bash"
+pay_respects_version: v0.9.0
