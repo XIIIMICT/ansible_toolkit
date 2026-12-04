@@ -2,11 +2,11 @@
 localhost ansible_connection=local
 
 [vds_deb]
-scorpion_hostvds
+main
 
-[mikan_nodes]
+[nodes]
 ya-RU-node-opencode-1 ansible_host=84.201.133.238
 ya-RU-node-opencode-2 ansible_host=84.252.130.64
 
 [vds_deb:children]
-mikan_nodes
+nodes

@@ -25,12 +25,16 @@ The user's standard is: after a run there must be **no manual fix-ups**. If some
 
 ```yaml
 user:
-  name: scorpion                 # login, home and sudo identity
+  name: xiiimict                 # login, home and sudo identity
+  sudo_policies:                 # keyed by inventory_hostname, no implicit default
+    main: true
+    ya-RU-node-opencode-1: true
+    ya-RU-node-opencode-2: true
   ssh_dir: ~/.ssh                # controller-side directory
   copy_keys: [hostvds_id_ed25519, hostvds_id_ed25519.pub]  # relative to ssh_dir
   copy_authorized_keys: [authorized_keys]                  # relative to ssh_dir, separate list
 host:
-  name: scorpion-hostvds         # hostname set on the target
+  name: main                     # hostname set on the target
 vds:
   host: 192.0.2.10
   identity_file: ~/.ssh/hostvds_id_ed25519  # private key used by Ansible
