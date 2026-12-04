@@ -827,3 +827,13 @@ user:
 ```
 
 Теперь sshd перезапускается сразу после применения конфига, до остальных ролей. Ключ контроллера к этому моменту уже авторизован ролью `user_setup`, а `post_tasks` повторно авторизует его после перезапуска; `ControlMaster/ControlPersist` из `ansible.cfg` сглаживает возможный разрыв соединения. При повторных запусках без изменения конфига handler не срабатывает — это нормальная идемпотентность.
+
+## Прогон VDS-плейбука на двух новых узлах
+
+`mikan_nodes` переименована в `nodes`, `scorpion_hostvds` → `main`, глобальный пользователь — `xiiimict`. Группа `nodes` — дочерняя `vds_deb`; в `group_vars/nodes.yaml` оставлен только `hostname: inventory_hostname`, иначе узлы наследовали бы `hostname: main`.
+
+**Инцидент с SSH.** Первый реальный прогон прошёл успешно (`changed=35/34`), но `ssh_client` копировал `~/.ssh/authorized_keys` контроллера целиком; там был только `hostvds` ключ, а подключались ключом `github_id_ed25519`. Доступ был потерян и восстановлен после `ssh-add ~/.ssh/hostvds_id_ed25519`.
+
+**Неидемпотентность ключей.** Две задачи `ansible.posix.authorized_key` (в `user_setup` и в `post_tasks`) и merge-задача `ssh_client` писали один и тот же ключ с разными комментариями (`scorpion@wsl` vs пустой из `authorized_keys` контроллера) и переписывали строки друг друга — `changed=2` на каждом узле при каждом прогоне. Исправлено: `ssh_client` только seed'ит `authorized_keys` с `force: false`, а авторизацией единолично занимается `post_tasks` со списком `user.authorize_public_keys` (оба публичных ключа). В `user_setup` добавлен пустой `.hushlogin` (`copy: force: false`, `0600`).
+
+Проверено: `ansible-lint`, `yamllint`, `--syntax-check` — чисто; переменные узлов резолвятся (`hostname=ya-ru-node-opencode-1`, `sudo=True`, оба ключа в списке). Итоговый прогон после исправления должен дать `changed=0` на обоих узлах.

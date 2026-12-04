@@ -28,9 +28,12 @@ user:
   name: xiiimict                 # login, home and sudo identity
   sudo_policies:                 # keyed by inventory_hostname, no implicit default
     main: true
-    ya-RU-node-opencode-1: true
-    ya-RU-node-opencode-2: true
+    ya-ru-node-opencode-1: true
+    ya-ru-node-opencode-2: true
   ssh_dir: ~/.ssh                # controller-side directory
+  authorize_public_keys:         # authorized on every target, relative to ssh_dir
+    - hostvds_id_ed25519.pub
+    - github_id_ed25519.pub
   copy_keys: [hostvds_id_ed25519, hostvds_id_ed25519.pub]  # relative to ssh_dir
   copy_authorized_keys: [authorized_keys]                  # relative to ssh_dir, separate list
 host:
@@ -40,7 +43,7 @@ vds:
   identity_file: ~/.ssh/hostvds_id_ed25519  # private key used by Ansible
 ```
 
-`user_setup_public_key_path` is derived as `vds.identity_file + '.pub'`. If that file is missing, the play fails at the `authorized_key` task — that is the intended signal.
+Public keys listed in `user.authorize_public_keys` are authorized once in `post_tasks`, after `ssh_client`. `ssh_client` only seeds `authorized_keys` with `force: false` when the file is missing. Do not add another `authorized_key` task for the same keys: two tasks with different comments rewrite each other's lines and never converge. A missing key file fails at `authorized_key` — that is the intended signal. `vds.identity_file` is only the private key Ansible uses to connect.
 
 ## Behavior that is easy to break
 

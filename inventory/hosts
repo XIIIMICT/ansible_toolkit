@@ -5,8 +5,8 @@ localhost ansible_connection=local
 main
 
 [nodes]
-ya-RU-node-opencode-1 ansible_host=84.201.133.238
-ya-RU-node-opencode-2 ansible_host=84.252.130.64
+ya-ru-node-opencode-1 ansible_host=84.201.133.238
+ya-ru-node-opencode-2 ansible_host=84.252.130.64
 
 [vds_deb:children]
 nodes

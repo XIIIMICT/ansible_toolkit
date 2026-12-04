@@ -51,6 +51,7 @@ uv run ansible-galaxy install -r requirements.yaml
    - `user.name` — the user to create (also used for `ansible_user`, home and hostname-independent paths);
    - `user.sudo_policies` — boolean per `inventory_hostname` (`true` = NOPASSWD); every host needs an explicit entry, there is no default;
    - `user.ssh_dir` — directory on the controller with the keys;
+   - `user.authorize_public_keys` — public keys authorized on every target, relative to `user.ssh_dir`;
    - `user.copy_keys` — key files to copy, relative to `user.ssh_dir`;
    - `user.copy_authorized_keys` — `authorized_keys` files to copy, also relative to `user.ssh_dir`;
    - `host.name` — the hostname to set on the target;
@@ -99,10 +100,12 @@ uv run ansible-playbook playbooks/vds_deb.yaml --ask-become-pass
 uv run ansible-playbook playbooks/wsl_arch.yaml --ask-become-pass
 ```
 
-Selected SSH keys and `authorized_keys` files from `user.ssh_dir` are copied to the
-target user's `~/.ssh/` with basename preserved (`0600` for keys, `0644` for `*.pub`).
-The controller's public key from `vds.identity_file.pub` is (re)authorized after the
-copy so Ansible can keep connecting.
+Selected SSH keys from `user.ssh_dir` are copied to the target user's `~/.ssh/` with
+basename preserved (`0600` for keys, `0644` for `*.pub`). Files from `user.copy_authorized_keys`
+seed the target `authorized_keys` only when it does not exist yet. All public keys in
+`user.authorize_public_keys` are authorized in `post_tasks`, so Ansible can keep connecting
+regardless of which controller key is loaded in ssh-agent. An empty `.hushlogin` is created
+in the user's home.
 
 `opencode` is installed from the newest GitHub release on both systems: the version is
 read from the `releases.atom` feed on the controller, the tarball is verified against
