@@ -1,8 +1,9 @@
 ---
-- name: Ensure controller public key is authorized for the user
+- name: Ensure controller public keys are authorized after the key copy
   ansible.posix.authorized_key:
     user: "{{ user_name }}"
-    key: "{{ lookup('ansible.builtin.file', user_setup_public_key_path) }}"
+    key: "{{ lookup('ansible.builtin.file', user_ssh_dir ~ '/' ~ item) }}"
     state: present
     exclusive: false
     manage_dir: true
+  loop: "{{ user.authorize_public_keys | default([]) }}"

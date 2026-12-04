@@ -17,7 +17,6 @@ user_setup_name: "{{ user_name }}"
 user_setup_home: "{{ user_home }}"
 user_setup_shell: "{{ user_shell }}"
 user_setup_groups: []
-user_setup_public_key_path: "{{ vds.identity_file ~ '.pub' }}"
 user_setup_password_hash: "{{ user_password_hash | default('') }}"
 user_setup_sudo_nopassword: >-
   {{ user.sudo_policies[inventory_hostname]

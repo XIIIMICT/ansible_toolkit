@@ -4,9 +4,6 @@ user_setup_home: ""
 user_setup_shell: /bin/bash
 user_setup_groups: []
 
-# Public key from the controller to authorize for the user.
-user_setup_public_key_path: ""
-
 # Pre-hashed password (for example, prompted at creation time). Empty means: lock password auth.
 user_setup_password_hash: ""
 

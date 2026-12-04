@@ -44,13 +44,16 @@
       loop: "{{ ssh_client_copy_keys }}"
       when: ssh_client_copy_local | bool
 
-    - name: Copy selected authorized_keys files from the controller
+    - name: Seed target authorized_keys from the controller if missing
+      # Only a baseline for a fresh account: post_tasks owns key authorization.
+      # Overwriting an existing file here would fight with authorized_key.
       ansible.builtin.copy:
         src: "{{ ssh_client_local_ssh_dir }}/{{ item }}"
         dest: "{{ ssh_client_home }}/.ssh/{{ item | basename }}"
         owner: "{{ ssh_client_user }}"
         group: "{{ ssh_client_user }}"
         mode: "0600"
+        force: false
       loop: "{{ ssh_client_copy_authorized_keys }}"
       when: ssh_client_copy_local | bool
 

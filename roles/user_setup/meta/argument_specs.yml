@@ -20,10 +20,6 @@ argument_specs:
         type: list
         elements: str
         default: []
-      user_setup_public_key_path:
-        description: Path to the controller public key to authorize.
-        type: str
-        default: ""
       user_setup_password_hash:
         description: Pre-hashed password, empty means locked.
         type: str
