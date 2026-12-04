@@ -1,0 +1,6 @@
+---
+# These nodes already have xiiimict with passwordless sudo; use it for bootstrap.
+ansible_user: xiiimict
+
+# inventory_hostname is the desired hostname for both nodes.
+hostname: "{{ inventory_hostname }}"
